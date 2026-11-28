@@ -11,6 +11,13 @@
 
 set -euo pipefail
 
+# --retry-all-errors (curl 7.71+) also retries GitHub's transient 5xx pages;
+# older curl rejects the flag, so only pass it when it is known.
+retry_all=
+if curl --help all 2>/dev/null | grep -- --retry-all-errors >/dev/null; then
+    retry_all=--retry-all-errors
+fi
+
 gui=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 dest=${1:-$gui/kit/.deps/jvm}
 url=${PS5CRAFT_JVM_URL:-https://github.com/actuallyssstaris/ps5craft/releases/download/jvm-runtime-v1/ps5craft-jvm-25.tar.gz}
@@ -29,7 +36,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/ps5craft-jvm.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 echo "Fetching Java runtime: $url"
-curl -fL --retry 6 --retry-delay 5 --retry-all-errors -o "$work/runtime.tar.gz" "$url"
+curl -fL --retry 6 --retry-delay 5 ${retry_all:+"$retry_all"} -o "$work/runtime.tar.gz" "$url"
 echo "$sha256  $work/runtime.tar.gz" | sha256sum -c -
 
 rm -rf "$dest"

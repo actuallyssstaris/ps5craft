@@ -171,8 +171,8 @@ int main()
     ps5::Display display;
     if (!display.open(1920, 1080))
     {
-        ps5craft::trace("[PS5Craft] fatal: display open failed (%s); dashboard stays on :%d\n",
-                        ps5::egl_error_name(display.last_error()), kHttpPort);
+        ps5craft::trace("[PS5Craft] fatal: display open failed (%s); dashboard :%d http_result=%d\n",
+                        ps5::egl_error_name(display.last_error()), kHttpPort, http_result);
         sys::log("[PS5Craft] fatal: display open failed");
         sys::park();
     }
@@ -188,8 +188,8 @@ int main()
        fatal path also lands in title.log with the step that failed. */
     if (!renderer.init())
     {
-        ps5craft::trace("[PS5Craft] fatal: renderer init failed; dashboard stays on :%d\n",
-                        kHttpPort);
+        ps5craft::trace("[PS5Craft] fatal: renderer init failed; dashboard :%d http_result=%d\n",
+                        kHttpPort, http_result);
         sys::log("[PS5Craft] fatal: renderer init failed");
         sys::park();
     }
@@ -199,8 +199,8 @@ int main()
         !load_font(renderer, "montserrat-medium.huifont", &display_font, &fonts.display) ||
         !load_font(renderer, "dejavu-sans-mono.huifont", &mono, &fonts.mono))
     {
-        ps5craft::trace("[PS5Craft] fatal: font load failed under %s/fonts; dashboard stays on :%d\n",
-                        kAssets, kHttpPort);
+        ps5craft::trace("[PS5Craft] fatal: font load failed under %s/fonts; dashboard :%d http_result=%d\n",
+                        kAssets, kHttpPort, http_result);
         sys::log("[PS5Craft] fatal: font load failed");
         sys::park();
     }

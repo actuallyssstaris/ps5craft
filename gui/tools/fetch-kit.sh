@@ -13,6 +13,13 @@
 
 set -euo pipefail
 
+# --retry-all-errors (curl 7.71+) also retries GitHub's transient 5xx pages;
+# older curl rejects the flag, so only pass it when it is known.
+retry_all=
+if curl --help all 2>/dev/null | grep -- --retry-all-errors >/dev/null; then
+    retry_all=--retry-all-errors
+fi
+
 gui=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 kit="$gui/kit"
 cache="$gui/.deps/ps5-opengl"
@@ -41,7 +48,7 @@ if [[ ! -f $prefix/manifest.sha256 ]]; then
     if [[ ! -f $archive ]] ||
         ! sha256sum --check --status <<<"$sdk_sha256  $archive"; then
         echo "==> downloading ps5-opengl SDK $sdk_version" >&2
-        curl -fL --retry 6 --retry-delay 5 --retry-all-errors -C - -o "$archive.part" "$sdk_url"
+        curl -fL --retry 6 --retry-delay 5 ${retry_all:+"$retry_all"} -C - -o "$archive.part" "$sdk_url"
         mv -- "$archive.part" "$archive"
     fi
     sha256sum --check --strict <<<"$sdk_sha256  $archive" >&2
