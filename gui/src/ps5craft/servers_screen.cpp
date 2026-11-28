@@ -169,7 +169,8 @@ ServersScreen::ServersScreen(const hui::ui::Fonts &fonts) : fonts_(fonts) {}
 
 void ServersScreen::set_rows(std::vector<ServerRow> rows)
 {
-    const std::string previous = rows_.empty() ? std::string() : rows_[selected_].id;
+    const bool first = rows_.empty();
+    const std::string previous = first ? std::string() : rows_[selected_].id;
     rows_ = std::move(rows);
     selected_ = 0;
     if (!previous.empty())
@@ -181,8 +182,27 @@ void ServersScreen::set_rows(std::vector<ServerRow> rows)
     }
     clamp_selection();
     ensure_visible();
-    scroll_px_ = static_cast<float>(top_) * kRowPitch;
-    focus_px_ = static_cast<float>(selected_) * kRowPitch;
+    /* The console refreshes rows twice a second. Snapping here cut every
+       focus glide short, so only jump on the first fill and let update()
+       animate toward the new targets otherwise. */
+    if (first)
+    {
+        scroll_px_ = static_cast<float>(top_) * kRowPitch;
+        focus_px_ = static_cast<float>(selected_) * kRowPitch;
+    }
+    else
+    {
+        /* A shrunken list must not keep an offset past its end, or the rows
+           are culled until the glide catches up. */
+        const float max_scroll =
+            rows_.size() > kVisibleRows
+                ? static_cast<float>(rows_.size() - kVisibleRows) * kRowPitch
+                : 0.0f;
+        const float max_focus =
+            rows_.empty() ? 0.0f : static_cast<float>(rows_.size() - 1) * kRowPitch;
+        scroll_px_ = std::min(scroll_px_, max_scroll);
+        focus_px_ = std::min(focus_px_, max_focus);
+    }
 }
 
 void ServersScreen::clamp_selection()

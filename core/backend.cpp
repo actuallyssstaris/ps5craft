@@ -40,7 +40,7 @@ std::string now_iso() {
     const std::int64_t day = doy - (153 * mp + 2) / 5 + 1;
     const std::int64_t month = mp + (mp < 10 ? 3 : -9);
     year += (month <= 2);
-    char buf[32];
+    char buf[96];
     std::snprintf(buf, sizeof buf, "%04lld-%02lld-%02lldT%02lld:%02lld:%02lldZ",
                   static_cast<long long>(year), static_cast<long long>(month),
                   static_cast<long long>(day),

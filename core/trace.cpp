@@ -29,7 +29,9 @@ void trace(const char *format, ...) {
         static_cast<std::size_t>(length) < sizeof line
             ? static_cast<std::size_t>(length)
             : sizeof line - 1;
-    (void)::write(g_fd, line, used);
+    /* A short or failed write only loses a log line; there is nowhere else
+       to report it, so the result is checked and dropped on purpose. */
+    if (::write(g_fd, line, used) < 0) return;
 }
 
 } // namespace ps5craft

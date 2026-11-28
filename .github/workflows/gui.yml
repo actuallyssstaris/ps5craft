@@ -26,6 +26,10 @@ on:
       - 'gui/**'
       - 'core/**'
       - 'platform/**'
+      - 'src/http_api.*'
+      - 'web/**'
+      - 'assets/**'
+      - '.github/workflows/gui.yml'
   workflow_dispatch:
 
 jobs:
