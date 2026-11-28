@@ -29,7 +29,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/ps5craft-jvm.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 echo "Fetching Java runtime: $url"
-curl -fL --retry 3 --retry-delay 2 -o "$work/runtime.tar.gz" "$url"
+curl -fL --retry 6 --retry-delay 5 --retry-all-errors -o "$work/runtime.tar.gz" "$url"
 echo "$sha256  $work/runtime.tar.gz" | sha256sum -c -
 
 rm -rf "$dest"

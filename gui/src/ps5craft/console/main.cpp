@@ -171,7 +171,8 @@ int main()
     ps5::Display display;
     if (!display.open(1920, 1080))
     {
-        ps5craft::trace("[PS5Craft] fatal: display open failed\n");
+        ps5craft::trace("[PS5Craft] fatal: display open failed (%s); dashboard stays on :%d\n",
+                        ps5::egl_error_name(display.last_error()), kHttpPort);
         sys::log("[PS5Craft] fatal: display open failed");
         sys::park();
     }
@@ -183,13 +184,24 @@ int main()
     gfx::Font display_font;
     gfx::Font mono;
     ui::Fonts fonts;
-    if (!renderer.init() ||
-        !load_font(renderer, "inter-regular.huifont", &regular, &fonts.regular) ||
+    /* sys::log goes to stdout, which nobody sees on the console, so every
+       fatal path also lands in title.log with the step that failed. */
+    if (!renderer.init())
+    {
+        ps5craft::trace("[PS5Craft] fatal: renderer init failed; dashboard stays on :%d\n",
+                        kHttpPort);
+        sys::log("[PS5Craft] fatal: renderer init failed");
+        sys::park();
+    }
+    ps5craft::trace("[PS5Craft] renderer ready\n");
+    if (!load_font(renderer, "inter-regular.huifont", &regular, &fonts.regular) ||
         !load_font(renderer, "inter-semibold.huifont", &semibold, &fonts.semibold) ||
         !load_font(renderer, "montserrat-medium.huifont", &display_font, &fonts.display) ||
         !load_font(renderer, "dejavu-sans-mono.huifont", &mono, &fonts.mono))
     {
-        sys::log("[PS5Craft] fatal: renderer init failed");
+        ps5craft::trace("[PS5Craft] fatal: font load failed under %s/fonts; dashboard stays on :%d\n",
+                        kAssets, kHttpPort);
+        sys::log("[PS5Craft] fatal: font load failed");
         sys::park();
     }
 
@@ -343,6 +355,8 @@ int main()
                                   : backend.stop_instance(request.id);
             sys::log("[PS5Craft] %s %s ok=%d", start ? "start" : "stop", request.id.c_str(),
                      ok ? 1 : 0);
+            ps5craft::trace("[PS5Craft] pad %s %s ok=%d\n", start ? "start" : "stop",
+                            request.id.c_str(), ok ? 1 : 0);
             refresh_rows();
         }
 
@@ -449,6 +463,9 @@ int main()
 
         if (!display.swap())
         {
+            ps5craft::trace("[PS5Craft] fatal: swap failed frame=%llu error=%s\n",
+                            static_cast<unsigned long long>(frames),
+                            ps5::egl_error_name(display.last_error()));
             sys::log("[PS5Craft] fatal: swap failed frame=%llu error=%s",
                      static_cast<unsigned long long>(frames),
                      ps5::egl_error_name(display.last_error()));
@@ -465,7 +482,10 @@ int main()
         {
             sys::log("[PS5Craft] first-swap ok shapes=%zu draws=%zu",
                      renderer.last_instances(), renderer.last_draw_calls());
-            sys::log("[PS5Craft] ready splash_hidden=%d", sys::hide_splash_screen() ? 1 : 0);
+            const bool splash_hidden = sys::hide_splash_screen();
+            sys::log("[PS5Craft] ready splash_hidden=%d", splash_hidden ? 1 : 0);
+            ps5craft::trace("[PS5Craft] first frame presented splash_hidden=%d\n",
+                            splash_hidden ? 1 : 0);
         }
         if (stats.count() == 600)
         {

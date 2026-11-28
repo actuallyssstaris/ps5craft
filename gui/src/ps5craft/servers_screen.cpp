@@ -169,7 +169,8 @@ ServersScreen::ServersScreen(const hui::ui::Fonts &fonts) : fonts_(fonts) {}
 
 void ServersScreen::set_rows(std::vector<ServerRow> rows)
 {
-    const std::string previous = rows_.empty() ? std::string() : rows_[selected_].id;
+    const bool first = rows_.empty();
+    const std::string previous = first ? std::string() : rows_[selected_].id;
     rows_ = std::move(rows);
     selected_ = 0;
     if (!previous.empty())
@@ -181,8 +182,14 @@ void ServersScreen::set_rows(std::vector<ServerRow> rows)
     }
     clamp_selection();
     ensure_visible();
-    scroll_px_ = static_cast<float>(top_) * kRowPitch;
-    focus_px_ = static_cast<float>(selected_) * kRowPitch;
+    /* The console refreshes rows twice a second. Snapping here cut every
+       focus glide short, so only jump on the first fill and let update()
+       animate toward the new targets otherwise. */
+    if (first)
+    {
+        scroll_px_ = static_cast<float>(top_) * kRowPitch;
+        focus_px_ = static_cast<float>(selected_) * kRowPitch;
+    }
 }
 
 void ServersScreen::clamp_selection()
